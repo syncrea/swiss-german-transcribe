@@ -214,3 +214,31 @@ Vietnamese have no data.
 
 `data/packed/mix.jsonl`: 314,936 clips, 788.7 h: Bern 252.8 h, Zürich 480.1 h, other languages 55.8 h.
 
+## 2026-12-23: Bern, Zürich and other languages together
+
+`runs/mix-1`: `mix`, 2 epochs (19,682 updates of 32 clips, 90 minutes), lr 1e-5, 5 % warmup, SpecAugment, running average of
+the weights (decay 0.999) for evaluation and checkpoints. Capped WER on the 512 clips: 23.34 % after 2,000 updates, best
+**23.10 %** after 6,000, 23.55 % at the end. Flat after the first tenth, but without the decline of the Bern runs.
+
+Means of weights, WER in % (`avg` is the first candidate, `bern-avg`):
+
+| Mean | 512 | Held-out Bern | de | en | fr | it | nl |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `avg` | 25.18 | 34.21 | 5.03 | 8.14 | 15.76 | 9.41 | 54.63 |
+| `mix-1` | 23.26 | 34.59 | 7.50 | 7.12 | 8.90 | 4.07 | 15.96 |
+| 0.7 `mix-1` + 0.3 unchanged | 23.83 | 35.05 | 5.17 | 6.36 | 7.06 | 2.48 | 9.25 |
+| 0.7 `mix-1` + 0.3 `bern-1` | 22.72 | 33.72 | 7.09 | 6.76 | 8.67 | 3.63 | 35.55 |
+| **0.7 `mix-1` + 0.3 `avg`** | **22.66** | 34.42 | 6.13 | 6.90 | 7.45 | 2.81 | 18.76 |
+
+## 2026-12-23: second candidate, `mix-avg`
+
+`python -m sgt.average runs/mix-avg/best runs/mix-1/best=7 runs/bern-avg/best=3`, then `scripts/finish.sh runs/mix-avg`.
+
+- **ASGDTS, the 5,238 clips: 22.60 %** (unchanged 34.08 %, first candidate 24.74 %). The 512: 22.62 %. The 34: 25.00 %.
+- By region: GL 11.8, NW 15.2, GR 16.4, SZ 16.7, UR 21.7, BE 21.8, ZH 21.8, AG 22.1, TG 23.0, BL 23.0, LU 23.2, ZG 23.4,
+  SG 23.5, SH 26.0, SO 26.9, VS 30.1, FR 31.4. Better than the first candidate everywhere but SH, FR (worse) and VS (same).
+- Q4_K_M on the processor, 4 threads: 22.86 % on the 512 clips, 48 times real time, peak memory 787 MB.
+- FLEURS: de 6.1, en 6.9, it 2.8, es 4.6, pt 5.1, fr 7.7, pl 10.8, zh 13.4, nl 18.8 %. Arabic, Greek, Japanese, Korean and
+  Vietnamese, without training data, are unusable. French, Italian and Dutch end without a mark in 13 to 18 of 100
+  transcripts (before: none), as feared from the audiobook texts.
+
