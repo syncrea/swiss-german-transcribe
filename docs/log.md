@@ -271,3 +271,23 @@ Half a point on 512 clips, paid for with the other languages: `mix-avg` stays. N
 
 The differences in WER are too small to mean anything: Q4_K_M loses nothing that can be measured here.
 
+## 2026-12-23: smaller than Q4, and mixed precision
+
+`mix-avg`, both files quantized from BF16 without an importance matrix; WER in %, processor.
+
+| | Both files | 512 clips | FLEURS `de` | Held-out Bern | Peak memory, 34 / 512 clips | Times real time, 34 clips |
+| --- | --- | --- | --- | --- | --- | --- |
+| Q4_K_M | 283 MB | 22.86 | 6.17 | 34.57 | 578 / 787 MB | 48.8-49.3 |
+| Q4_K_S | 257 MB | 23.10 | | | - / 768 MB | |
+| Q3_K_L | 232 MB | 22.80 | | | - / 711 MB | |
+| Q3 mixed | 230 MB | 22.90 | 6.63 | 34.62 | 526 / 736 MB | 48.0-49.2 |
+| **Q3_K_M** | **217 MB** | **22.76** | 6.45 | 34.73 | **494 / 706 MB** | 49.5-50.3 |
+| Q3_K_S | 200 MB | 22.76 | 6.77 | 34.75 | 469 / 679 MB | 47.4-49.5 |
+| Q3_K_S, encoder's feed-forward gate and up in Q2_K | 183 MB | 23.95 | | | - / 662 MB | |
+| Q3_K_S, encoder layers 6-17 in Q2_K | 182 MB | 24.59 | | | - / 664 MB | |
+
+"Q3 mixed": `--tensor-type` with Q4_K for the encoder's first and last two layers and all its `ffn_down`, Q6_K for
+`a.pre_encode.out`, Q3_K for the rest, decoder Q4_K_M. No better than Q3_K_M. Q2_K as the base type of the encoder makes
+llama-quantize stop with a fatal error (`llama-hparams.cpp:55`); as an override it works. Accuracy breaks at Q2.
+Not tried: an importance matrix (llama-imatrix reads text; the encoder would need its own statistics).
+

@@ -1,4 +1,4 @@
-"""A checkpoint in Transformers' format to the two GGUF files llama.cpp runs, in BF16, Q8_0 and Q4_K_M.
+"""A checkpoint in Transformers' format to the two GGUF files llama.cpp runs, in BF16, Q8_0, Q4_K_M and Q3_K_M.
 
     uv run python -m sgt.convert models/base models/gguf/base
 
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 LLAMA_COMMIT = "f8437be4f0ae6876793ad85440acee0e4cdc2bf0"  # b13558
-QUANTIZATIONS = ("Q8_0", "Q4_K_M")
+QUANTIZATIONS = ("Q8_0", "Q4_K_M", "Q3_K_M")
 TENSORS = {"decoder": 74, "mmproj": 760}  # of this architecture and size
 LLAMA_SOURCE = Path("cache/llama.cpp")
 LLAMA_BUILD = Path(os.environ.get("LLAMA_BUILD", "cache/llama-b13558"))
