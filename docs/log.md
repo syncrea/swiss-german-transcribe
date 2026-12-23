@@ -242,3 +242,20 @@ Means of weights, WER in % (`avg` is the first candidate, `bern-avg`):
   Vietnamese, without training data, are unusable. French, Italian and Dutch end without a mark in 13 to 18 of 100
   transcripts (before: none), as feared from the audiobook texts.
 
+## 2026-12-23: Bern with the teacher's transcripts, no real gain
+
+The parliament edits its transcripts ("Ich nahm dies sofort auf und sagte zu"), the teacher writes what is said ("Ich habe
+das sofort aufgenommen und Ja gesagt"): 26.6 % WER between the two. `mix-teacher`: Bern by the teacher 248.0 h (the longest
+1,198 clips have no text: labelling stopped at the first one over 35 s, since fixed), Zürich and other languages as before.
+
+`runs/mix-2`: from `mix-avg`, 6,000 updates, lr 1e-5, otherwise as `mix-1`. The first start ended after 550 updates with
+`CUDA error: unknown error`, cause not found, perhaps a reset of the driver; the second ran through.
+
+| WER in % | 512 | Held-out Bern | de | en | fr | it |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mix-avg` | 22.76 | 34.43 | 6.13 | 6.76 | 7.49 | 2.81 |
+| `mix-2` | 23.02 | 34.76 | 7.22 | 8.28 | 10.82 | 3.91 |
+| mean of both | 22.22 | 33.70 | 6.36 | 7.61 | 7.96 | 3.14 |
+
+Half a point on 512 clips, paid for with the other languages: `mix-avg` stays. Not measured on the 5,238.
+
