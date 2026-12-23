@@ -1,0 +1,40 @@
+[project]
+name = "swiss-german-transcribe"
+version = "0.1.0"
+description = "Fine-tuning Cohere Transcribe 2.0 Nano for Swiss German speech, for llama.cpp"
+readme = "README.md"
+license = "MIT"
+requires-python = "==3.12.*"
+dependencies = [
+    "huggingface-hub==2.8.0",
+    "numpy==2.5.5",
+    "rapidfuzz==4.0.1",
+    "safetensors==0.8.0",
+    "sentencepiece==0.2.3",
+    "soundfile==0.14.0",
+    "soxr==1.2.0",
+    "torch==2.16.0",
+    "transformers[audio,torch]==5.27.1",
+]
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["hatchling==1.29.0"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sgt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
