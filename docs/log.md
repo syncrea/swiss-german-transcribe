@@ -46,3 +46,29 @@ Two things went wrong first:
 
 The SPC download was stopped at 8 of 40 GB and deleted; the server cannot resume it. No baseline on the full test set, no
 training.
+
+## 2026-12-23: CUDA crashed under WSL
+
+The first use of the GPU ended in a segmentation fault in `libnvidia-ptxjitcompiler.so.580.196.07`, a library of Ubuntu's
+own `libnvidia-compute-580` package, next to WSL's driver 616.64. `sgt.gpu.use_wsl_driver` loads the libraries of WSL's
+driver first; nothing on the system was changed. A script that uses CUDA without `sgt.model.load_model` must call it.
+
+## 2026-12-23: baseline of the unchanged model
+
+`python -m sgt.transcribe models/base runs/base asgdts-34 asgdts-512 asgdts-5238 fleurs`: BF16, greedy, language given,
+batches of at most 64 clips.
+
+| Set | WER |
+| --- | --- |
+| ASGDTS, the 5,238 to report | **34.08 %** |
+| ASGDTS, the 512 to watch | 34.53 % |
+| ASGDTS, 34 clips | 36.04 %, the same as BF16 in llama.cpp |
+
+No clip ran into the token limit; two of the 5,238 came out empty. By region (5,238): GL 13.1, NW 25.3, SZ 26.7, GR 29.8,
+SH 32.3, ZH 32.8, BL 32.9, TG 33.1, AG 33.4, ZG 33.5, LU 33.9, SO 34.6, UR 35.1, SG 35.1, BE 36.0, VS 38.7, FR 41.3.
+
+| FLEURS, 100 clips each | de | en | es | fr | it | nl | pl | pt | ar | el | ko | vi | ja (CER) | zh (CER) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Error rate in % | 3.80 | 4.58 | 3.17 | 5.49 | 1.79 | 4.52 | 5.76 | 3.45 | 12.91 | 8.22 | 11.24 | 6.78 | 4.53 | 9.42 |
+
+Mean loss of the unchanged model on 16 clips of FLEURS `de`: 0.14, so labels and prompt fit the model.

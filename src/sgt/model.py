@@ -7,6 +7,8 @@ import torch
 from safetensors.torch import load_file, save_file
 from transformers import AutoProcessor, CohereAsrV2ForConditionalGeneration
 
+from sgt.gpu import use_wsl_driver
+
 BASE = Path("models/base")
 IGNORE = -100
 # What llama-server sends for this model (common/chat.cpp of llama.cpp): the verbatim mode.
@@ -38,6 +40,7 @@ def save_model(model, processor, path: Path) -> None:
 
 def load_model(path: Path = BASE, dtype: torch.dtype = torch.float32):
     """The model on the GPU."""
+    use_wsl_driver()
     model = CohereAsrV2ForConditionalGeneration.from_pretrained(path, dtype=dtype, attn_implementation="sdpa")
     return model.to("cuda")
 
