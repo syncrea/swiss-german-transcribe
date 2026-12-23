@@ -141,3 +141,43 @@ to watch, 34.57 % before (FP32 weights; 34.53 % in BF16):
   they agree (0.999). Not the cause: the RMSNorms' tiny epsilon; no frame is near zero.
 - A saved checkpoint loaded again gives the same WER (27.71 % in BF16), and rounding to BF16 changes nothing.
 
+## 2026-12-23: a gentler encoder
+
+As the learning rate runs above (2,000 updates), capped WER on the 512 clips at the end: 1e-5 for all **26.71 %**; encoder
+6e-6 and decoder 3e-5 27.15 %; encoder 1e-5 and decoder 5e-5 29.62 %. No gain: the full run uses 1e-5 for all.
+
+## 2026-12-23: three passes over Bern are worse than half a pass
+
+`runs/bern-1`: `spc-train`, 3 epochs (11,916 updates, about 50 minutes), lr 1e-5, 5 % warmup. Capped WER on the 512 clips:
+29.6 % after 1,000 updates, 31.4 % after 4,000, best 28.76 % after 10,000, 28.84 % at the end. The training loss falls in
+steps where a pass begins (0.52, 0.34, 0.18): it learns the Bern texts by heart. Clean German suffers too (FLEURS `de` 3.80
+to 14.08 %).
+
+## 2026-12-23: averaged weights
+
+Means of the unchanged model and the best checkpoints of `lr-1e-5` (A), `enc6e-6-dec3e-5` (B), `enc1e-5-dec5e-5` and
+`bern-1` (C), WER in %. The 512 clips chose between them.
+
+| Mean | 512 clips | Held-out Bern | FLEURS `de` |
+| --- | --- | --- | --- |
+| unchanged | 34.57 | 50.71 | 3.80 |
+| A / B / C alone | 27.69 / 27.35 / 29.10 | 38.10 / 36.50 / 35.36 | 8.32 / 9.01 / 14.08 |
+| 3/4 A + 1/4 unchanged | 26.26 | 36.59 | 5.72 |
+| 0.6 C + 0.4 unchanged | 25.86 | 34.88 | 5.30 |
+| A + C | 24.79 | 33.62 | 8.28 |
+| A + B + C | **24.75** | 34.04 | 7.18 |
+| A + B + C + unchanged | 25.26 | 34.20 | **5.08** |
+
+Every mean is better than its parts. The last one became the first candidate, for its clean German.
+
+## 2026-12-23: first candidate, `bern-avg`
+
+`python -m sgt.average runs/bern-avg/best models/base=1 runs/lr-1e-5/best=1 runs/enc6e-6-dec3e-5/best=1 runs/bern-1/best=1`,
+then `scripts/finish.sh runs/bern-avg`.
+
+- **ASGDTS, the 5,238 clips: 24.74 %** (unchanged 34.08 %). The 512: 25.14 %. The 34: 28.90 % (36.04 %).
+- All 17 regions are better than before: BE 23.3, ZH 24.3, AG 24.3, BL 25.0, TG 25.5, LU 25.6, SG 26.8, SO 28.6, VS 30.1.
+- Q4_K_M on the processor, 4 threads: 25.4 % on the 512 clips, 48 times real time, peak memory 788 MB (575 MB for the 34).
+- **Most other languages are lost**: de 5.2, en 8.2, it 9.7, es 10.6, pt 11.0, fr 15.7, pl 34.1, nl 54.9 %, and ar, el, ja, ko,
+  vi, zh useless. As it is, a second model next to the base model, for German only.
+
