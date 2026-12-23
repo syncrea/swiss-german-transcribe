@@ -52,3 +52,11 @@ def test_batch_equals_the_processors_own_labels(processor):
 def test_saved_names_are_the_base_models():
     assert published_name("model.encoder.layers.0.x") == "encoder.layers.0.x"
     assert published_name("aux_ctc.heads.0.x") == "aux_ctc.heads.0.x"
+
+
+def test_each_clip_can_have_its_own_language(processor):
+    audio, texts = [np.zeros(16_000, dtype=np.float32)] * 2, ["Ja.", "Oui."]
+    batch = training_batch(processor, audio, texts, ["de", "fr"])
+    for row, language in enumerate(("de", "fr")):
+        prompt = prompt_ids(processor.tokenizer, language)
+        assert batch["decoder_input_ids"][row, : len(prompt)].tolist() == prompt

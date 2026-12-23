@@ -181,3 +181,19 @@ then `scripts/finish.sh runs/bern-avg`.
 - **Most other languages are lost**: de 5.2, en 8.2, it 9.7, es 10.6, pt 11.0, fr 15.7, pl 34.1, nl 54.9 %, and ar, el, ja, ko,
   vi, zh useless. As it is, a second model next to the base model, for German only.
 
+## 2026-12-23: the teacher
+
+Cohere Transcribe 2.0 (2.1 B weights, Apache-2.0, revision `e7a14c47621a0b2f905fe22e42f601ac0e218201`), the same
+architecture and tokenizer. Trained with LoRA of rank 64 on all linear layers of encoder and decoder (140 M weights, FP32,
+on frozen BF16 weights), because a full fine-tune needs more than the card's 32 GB. `spc-train`, 1,000 updates of 32 clips
+(a quarter of a pass, 14 minutes), 10 % warmup.
+
+| | 512 clips | Held-out Bern |
+| --- | --- | --- |
+| unchanged | 24.53 | 43.79 |
+| lr 1e-4 | 18.74 | 34.15 |
+| lr 3e-5 | 19.20 | 35.28 |
+| **mean of the two: the teacher** | **18.64** | **33.91** |
+
+More of Bern was not tried: three passes made the small model worse on other dialects.
+

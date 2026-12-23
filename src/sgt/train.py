@@ -13,14 +13,17 @@ import json
 import math
 import random
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
 from sgt.lora import add_lora, merge_lora
 from sgt.model import BASE, IGNORE, load_model, load_processor, save_model, training_batch
 from sgt.pack import PACKED, Audio, batches_by_length, read_list
+from sgt.regularize import RunningAverage, spec_augment
 from sgt.text import clean_label
 from sgt.transcribe import score, transcribe
 
@@ -32,12 +35,14 @@ def parse(arguments: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("run", type=Path)
     parser.add_argument("--train", required=True, help="list in data/packed")
-    parser.add_argument("--train-audio", default="spc", help="packed audio of that list")
+    parser.add_argument("--train-audio", default="spc", help="packed audio of rows that name no `pack`")
     parser.add_argument("--watch", default="asgdts-512")
     parser.add_argument("--init", type=Path, default=BASE)
     parser.add_argument("--lr", type=float, default=1e-5)
     parser.add_argument("--encoder-lr-scale", type=float, default=1.0, help="0 freezes the encoder")
     parser.add_argument("--lora", type=int, default=0, help="rank; trains only LoRA, on frozen BF16 weights")
+    parser.add_argument("--augment", action="store_true", help="SpecAugment")
+    parser.add_argument("--average", type=float, default=0.0, help="decay of the weights' running average")
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-steps", type=int, default=0, help="the whole schedule, instead of --epochs")
     parser.add_argument("--clips", type=int, default=32, help="clips of one update")
@@ -77,20 +82,28 @@ def updates_of_epoch(rows: list[dict], clips: int, seed: int) -> list[list[dict]
 class Updates(Dataset):
     """Each item is one update: its passes, ready for the model."""
 
-    def __init__(self, updates: list[list[dict]], audio: Audio, pass_seconds: float) -> None:
-        self.updates, self.audio, self.pass_seconds = updates, audio, pass_seconds
+    def __init__(self, updates: list[list[dict]], default_pack: str, pass_seconds: float) -> None:
+        self.updates, self.default_pack, self.pass_seconds = updates, default_pack, pass_seconds
+        self.packs: dict[str, Audio] = {}
         self.processor = load_processor()
 
     def __len__(self) -> int:
         return len(self.updates)
 
+    def waveform(self, row: dict) -> np.ndarray:
+        """The clip's audio, from the packed file its row names."""
+        name = row.get("pack", self.default_pack)
+        if name not in self.packs:
+            self.packs[name] = Audio(name)
+        return self.packs[name].waveform(row)
+
     def __getitem__(self, index: int) -> list[dict]:
         return [
             training_batch(
                 self.processor,
-                [self.audio.waveform(row) for row in part],
+                [self.waveform(row) for row in part],
                 [clean_label(row["text"]) for row in part],
-                LANGUAGE,
+                [row.get("language", LANGUAGE) for row in part],
             )
             for part in batches_by_length(self.updates[index], self.pass_seconds, len(self.updates[index]))
         ]
@@ -104,9 +117,12 @@ def training_mode(model) -> None:
             module.eval()
 
 
-def loss_sum(model, batch: dict) -> torch.Tensor:
+def loss_sum(model, batch: dict, random: torch.Generator | None = None) -> torch.Tensor:
     """The loss summed over the pass's tokens; divided by the tokens of the whole update it does not depend on how
-    the update is split."""
+    the update is split. With a random generator, pieces of the audio are hidden."""
+    if random:
+        lengths = batch["attention_mask"].sum(1)
+        batch = {**batch, "input_features": spec_augment(batch["input_features"], lengths, random)}
     batch = {key: value.to("cuda", non_blocking=True) for key, value in batch.items()}
     labels = batch.pop("labels")
     with torch.autocast("cuda", dtype=torch.bfloat16):
@@ -171,6 +187,9 @@ def train(args: argparse.Namespace) -> None:
     optimizer = torch.optim.AdamW(groups, fused=True)
     schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda n: learning_rate(n, steps, args.warmup))
 
+    average = RunningAverage(parameters, args.average) if args.average else None
+    random_pieces = torch.Generator().manual_seed(args.seed) if args.augment else None
+
     step, best = 0, float("inf")
     last = args.run / "last.pt"
     if last.exists():
@@ -179,6 +198,8 @@ def train(args: argparse.Namespace) -> None:
         optimizer.load_state_dict(state["optimizer"])
         schedule.load_state_dict(state["schedule"])
         step, best = state["step"], state["best"]
+        if average:
+            average.values, average.updates = state["average"], step
         del state
 
     def report(**values) -> None:
@@ -211,7 +232,7 @@ def train(args: argparse.Namespace) -> None:
     while step < steps:
         epoch = step // per_epoch
         left = updates_of_epoch(rows, args.clips, args.seed + epoch)[step % per_epoch :][: steps - step]
-        data = Updates(left, Audio(args.train_audio), args.pass_seconds)
+        data = Updates(left, args.train_audio, args.pass_seconds)
         loader = DataLoader(
             data,
             batch_size=None,
@@ -223,7 +244,7 @@ def train(args: argparse.Namespace) -> None:
             tokens = sum(int((batch["labels"] != IGNORE).sum()) for batch in passes)
             total = torch.zeros((), device="cuda")
             for batch in passes:
-                loss = loss_sum(model, batch) / tokens
+                loss = loss_sum(model, batch, random_pieces) / tokens
                 loss.backward()
                 total += loss.detach()
             norm = torch.nn.utils.clip_grad_norm_(parameters, args.clip_norm)
@@ -232,6 +253,8 @@ def train(args: argparse.Namespace) -> None:
             optimizer.step()
             schedule.step()
             optimizer.zero_grad(set_to_none=True)
+            if average:
+                average.update()
             step += 1
             losses.append(total)
             audio_seconds += sum(row["samples"] for row in update) / 16_000
@@ -247,8 +270,10 @@ def train(args: argparse.Namespace) -> None:
                 )
                 losses, audio_seconds, start = [], 0.0, time.perf_counter()
             if step % args.eval_every == 0 or step == steps:
-                evaluate()
+                with average.applied() if average else nullcontext():
+                    evaluate()
                 state = {
+                    "average": average.values if average else None,
                     "model": model.state_dict(),
                     "optimizer": optimizer.state_dict(),
                     "schedule": schedule.state_dict(),

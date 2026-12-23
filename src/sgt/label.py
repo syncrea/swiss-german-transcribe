@@ -8,7 +8,7 @@ Each line: `id`, `hypothesis`, `finished`, and `confidence`, the mean log probab
 import json
 import sys
 import time
-from itertools import batched
+from itertools import batched, groupby
 from pathlib import Path
 
 import torch
@@ -18,16 +18,15 @@ from sgt.pack import PACKED, Audio, batches_by_length, hours, read_list
 from sgt.transcribe import transcribe
 
 PART = 2048  # clips between two saves
-LANGUAGE = "de"
 
 
 @torch.inference_mode()
-def confidences(model, processor, rows: list[dict], audio: Audio) -> dict[str, float]:
+def confidences(model, processor, rows: list[dict], audio: Audio, language: str) -> dict[str, float]:
     """The mean log probability the model gives its own transcript (with the end token), by clip."""
     found = {}
     for batch in batches_by_length(rows, 640.0, 64):
         inputs = training_batch(
-            processor, [audio.waveform(r) for r in batch], [r["hypothesis"] for r in batch], LANGUAGE
+            processor, [audio.waveform(r) for r in batch], [r["hypothesis"] for r in batch], language
         )
         inputs = {key: value.to("cuda") for key, value in inputs.items()}
         labels = inputs.pop("labels")
@@ -46,12 +45,18 @@ def label(checkpoint: Path, name: str, out: Path) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {row["id"] for row in read_list(out)} if out.exists() else set()
     rows = [row for row in read_list(PACKED / f"{name}.jsonl") if row["id"] not in done]
-    rows.sort(key=lambda row: row["samples"])  # clips of one part are of similar length
+    # clips of one part are of one language and of similar length
+    rows.sort(key=lambda row: (row.get("language", "de"), row["samples"]))
     processor, model, audio = load_processor(), load_model(checkpoint, torch.bfloat16).eval(), Audio(name)
     start, finished_hours, all_hours = time.perf_counter(), 0.0, hours(rows)
-    for part in batched(rows, PART):
-        result = transcribe(model, processor, list(part), audio, LANGUAGE)
-        sure = confidences(model, processor, result, audio)
+    parts = [
+        (language, part)
+        for language, some in groupby(rows, key=lambda row: row.get("language", "de"))
+        for part in batched(some, PART)
+    ]
+    for language, part in parts:
+        result = transcribe(model, processor, list(part), audio, language)
+        sure = confidences(model, processor, result, audio, language)
         with out.open("a", encoding="utf-8") as lines:
             for row in result:
                 line = {key: row[key] for key in ("id", "hypothesis", "finished")}

@@ -1,5 +1,6 @@
 """The model: loading it, and turning clips into its inputs and labels."""
 
+from itertools import repeat
 from pathlib import Path
 
 import numpy as np
@@ -86,10 +87,13 @@ def pad(sequences: list[list[int]], value: int) -> torch.Tensor:
     return torch.tensor([s + [value] * (longest - len(s)) for s in sequences])
 
 
-def training_batch(processor, waveforms: list[np.ndarray], texts: list[str], language: str) -> dict:
-    """Everything `forward` needs for a training step."""
+def training_batch(
+    processor, waveforms: list[np.ndarray], texts: list[str], language: str | list[str]
+) -> dict:
+    """Everything `forward` needs for a training step. The language is one for all clips, or one for each."""
     tokenizer = processor.tokenizer
-    inputs, labels = zip(*(target_ids(tokenizer, text, language) for text in texts), strict=True)
+    languages = [language] * len(texts) if isinstance(language, str) else language
+    inputs, labels = zip(*map(target_ids, repeat(tokenizer), texts, languages), strict=True)
     return {
         **features(processor, waveforms),
         "decoder_input_ids": pad(list(inputs), tokenizer.pad_token_id),
