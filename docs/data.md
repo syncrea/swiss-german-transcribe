@@ -3,7 +3,7 @@
 | What | Used for | License as found | Where it says so |
 | --- | --- | --- | --- |
 | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), revision `d99838e261282b5198596c33d7a106ca66230ff0` | base model | Apache-2.0 | model card; ungated |
-| [Swiss Parliaments Corpus](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 2, 2020-08-25 | training (planned) | MIT | the data set page: "License: MIT". **No license file seen yet**: only the first 8 of 40 GB were looked at |
+| [Swiss Parliaments Corpus](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 2, 2020-08-25 | training (planned) | MIT | the data set page, and `SPC_2024710/README.txt` in the archive: "License: MIT". No full license text or copyright line in it |
 | [All Swiss German Dialects Test Set](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 1, 2021-03-10 | evaluation only | MIT | the data set page, and `README.txt` in the archive: "License: MIT". No full license text or copyright line in it |
 | [Gemeinderat Zürich Audio Corpus](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 1, 2021-03-10 | later stage, not downloaded | MIT | the data set page |
 | [FLEURS](https://huggingface.co/datasets/google/fleurs), revision `70bb2e84b976b7e960aa89f1c648e09c59f894dd` | evaluation only | CC BY 4.0 | data set card: "licensed under the Creative Commons license (CC-BY)"; the version 4.0 is from the card's metadata and to be checked again before publishing |
@@ -18,7 +18,7 @@ parliament debates and their Standard German transcripts. Parliament: Grosser Ra
 | File in `data/raw` | Bytes | SHA-256 |
 | --- | --- | --- |
 | `asgdts_v1.zip` | 1,603,017,371 | `7ca2492143b6d418ca42d6407f939ce8d2c53f66999e05906931ccefe6ff3148` |
-| `spc_v2.zip` | 40,491,117,141 | not downloaded completely yet |
+| `spc_v2.zip` | 40,491,117,141 | `9cb3cb789bb3e5287a3e78f96f9bb2fd1dd907371ca7a577d6c34a2a4e137eff` |
 
 FLEURS is fixed by its revision (`scripts/fetch_fleurs.py`).
 
@@ -27,9 +27,10 @@ FLEURS is fixed by its revision (`scripts/fetch_fleurs.py`).
 **ASGDTS**: 5,750 clips, 12.72 h, FLAC at 44.1 kHz, 56,082 words after normalization, 17 regions (Basel-Stadt counts as
 `BL`). Use the `accent` column of `all.tsv`: `dialect_region` in `public.csv` differs from it for at least one clip.
 
-**SPC v2** (from the start of an incomplete download, checked only as far as said here): `private/all.tsv` lists 152,869
-clips with the columns `client_id`, `path`, `sentence`, ..., `iou_estimate` (how well text and audio were aligned).
-At least 0.7: 133,649 clips; at least 0.8: 120,605; at least 0.9: 93,892. That others' `train_0.7` split means this
-threshold is likely, not confirmed. `private/test.tsv` has 3,332 clips, **all of them also in `all.tsv`**: take them out
-before training. The folder `SPC_2024710/` has a `test.tsv` that begins with the same rows. The rest of the archive is
-not known yet.
+**SPC v2**: one `clips.tar` (40.4 GB of FLAC) and tables. The published version is `SPC_2024710/`: `train_all.tsv` with
+147,370 clips (292.56 h, 198 speakers by its README), `train_0.7.tsv` with 128,779 (255.74 h), `train_0.9.tsv` with 90,324
+(176.43 h), and `test.tsv` with 3,332 (6.02 h), which shares no clip with `train_all.tsv`. `private/all.tsv` lists 2,167
+clips more, in neither split; they are not used. `iou_estimate` estimates how well text and audio were aligned.
+
+The sentences are the parliament's own transcripts. By the README, Amazon Transcribe served to align them with the audio
+and to estimate the quality of that; its text is not in the labels.

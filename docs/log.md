@@ -81,3 +81,38 @@ them; repeated without, all transcripts of all 17 sets are the same.
 
 Loss of the base model on 8 clips of very different length, FP32 with BF16 autocast: 72.64 in one padded batch, 73.05 one
 by one (sums over all tokens). After a backward pass all trained weights have a gradient.
+
+## 2026-12-23: Swiss Parliaments Corpus prepared
+
+`scripts/prepare_spc.py pack` and `lists`. All 150,702 clips of the official splits are in `data/packed/spc.pcm` (33 GB).
+
+| Step | Clips left | Hours left |
+| --- | --- | --- |
+| training and test split | 150,702 | 298.59 |
+| not an official test clip | 147,370 | 292.57 |
+| alignment at least 0.7 | 128,779 | 255.75 |
+| 1 to 30 s | 127,679 | 253.83 |
+| 1 to 45 characters per second | 127,679 | 253.83 |
+| text not in ASGDTS | 127,678 | 253.83 |
+| text not in the SPC test set | 127,665 | 253.82 |
+| held out: 19 speakers with little audio each | 536 | 1.02 |
+| **training** (no held-out speaker or text) | **127,118** | **252.80** |
+
+## 2026-12-23: learning 32 clips by heart
+
+32 clips of `spc-train`, one update per step, 442.5 M trained weights (all but the word timestamp heads), WER measured on
+the same clips by free transcription. The unchanged model: 43.05 %, loss 1.457 per token.
+
+| Settings | Steps | WER |
+| --- | --- | --- |
+| lr 1e-4, 2 % warmup (2 steps) | 50 / 100 | **147 % / 43.6 %**, loss 0.03 |
+| lr 1e-4, 30 % warmup | 50 | 0.0 % |
+| lr 1e-4, 10 % warmup, encoder frozen | 50 / 100 | 0.0 % / 0.0 % |
+| lr 1e-5, 10 % warmup | 50 | 0.0 % |
+
+The first run failed: it wrote training sentences word for word, but those of other clips. Its remaining loss was all in
+the first word (0.3 to 2.0 there, about 0 after it). It had learnt the texts and no longer listened. With a longer warmup
+that does not happen at the same learning rate. **A low loss does not show that the model listens; the WER does.** The
+failed checkpoint converted and gave the same WER in llama.cpp (43.57 % in BF16), so conversion of a trained model works.
+
+Checked on the way: the decoder does not see later tokens, and a clip's loss is the same in a batch and alone.

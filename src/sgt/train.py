@@ -44,6 +44,7 @@ def parse(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--weight-decay", type=float, default=0.01)
     parser.add_argument("--clip-norm", type=float, default=1.0)
     parser.add_argument("--eval-every", type=int, default=500)
+    parser.add_argument("--log-every", type=int, default=50)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--seed", type=int, default=1)
     return parser.parse_args(arguments)
@@ -193,6 +194,7 @@ def train(args: argparse.Namespace) -> None:
     if step == 0:
         evaluate()
     training_mode(model)
+    losses, audio_seconds, start = [], 0.0, time.perf_counter()
     while step < steps:
         epoch = step // per_epoch
         left = updates_of_epoch(rows, args.clips, args.seed + epoch)[step % per_epoch :][: steps - step]
@@ -204,7 +206,6 @@ def train(args: argparse.Namespace) -> None:
             pin_memory=True,
             prefetch_factor=4 if args.workers else None,
         )
-        losses, audio_seconds, start = [], 0.0, time.perf_counter()
         for passes, update in zip(loader, left, strict=True):
             tokens = sum(int((batch["labels"] != IGNORE).sum()) for batch in passes)
             total = torch.zeros((), device="cuda")
@@ -221,7 +222,7 @@ def train(args: argparse.Namespace) -> None:
             step += 1
             losses.append(total)
             audio_seconds += sum(row["samples"] for row in update) / 16_000
-            if step % 50 == 0 or step == steps:
+            if step % args.log_every == 0 or step == steps:
                 elapsed = time.perf_counter() - start
                 report(
                     loss=round(torch.stack(losses).mean().item(), 4),
