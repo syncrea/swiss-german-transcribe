@@ -3,6 +3,9 @@
 | What | Used for | License as found | Where it says so |
 | --- | --- | --- | --- |
 | [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), revision `d99838e261282b5198596c33d7a106ca66230ff0` | base model | Apache-2.0 | model card; ungated |
+| [Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0), revision `e7a14c47621a0b2f905fe22e42f601ac0e218201` | the teacher | Apache-2.0 | model card; ungated |
+| [Multilingual LibriSpeech](https://huggingface.co/datasets/facebook/multilingual_librispeech), revision `2e83e61823b4c47dcbcb1980bb88601274127609`; English from [mls_eng_10k](https://huggingface.co/datasets/parler-tts/mls_eng_10k), revision `22ad0ad7a3f32d8ec26c6b670ba7091200a5a1f8` | training, other languages | CC BY 4.0 | the cards' metadata |
+| [AISHELL-1](https://huggingface.co/datasets/AISHELL/AISHELL-1), revision `bbe295d530192a4cd41644b711c9aecd087df653` | training, Mandarin | Apache-2.0 | the card's metadata, from the publisher |
 | [Swiss Parliaments Corpus](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 2, 2020-08-25 | training (planned) | MIT | the data set page, and `SPC_2024710/README.txt` in the archive: "License: MIT". No full license text or copyright line in it |
 | [All Swiss German Dialects Test Set](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 1, 2021-03-10 | evaluation only | MIT | the data set page, and `README.txt` in the archive: "License: MIT". No full license text or copyright line in it |
 | [Gemeinderat Zürich Audio Corpus](https://www.cs.technik.fhnw.ch/i4ds-datasets) version 1, 2021-03-10 | training, with transcripts made by a model of ours (planned) | MIT | the data set page: "License: MIT". The `README.txt` in the archive names the source and the hours, **no license** |

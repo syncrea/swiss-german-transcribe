@@ -8,6 +8,10 @@ mkdir -p cache models
 uv run hf download CohereLabs/cohere-transcribe-2.0-nano \
   --revision d99838e261282b5198596c33d7a106ca66230ff0 --local-dir models/base
 
+# the larger model, to become the teacher
+uv run hf download CohereLabs/cohere-transcribe-2.0 \
+  --revision e7a14c47621a0b2f905fe22e42f601ac0e218201 --local-dir models/large
+
 if [ ! -d cache/llama.cpp ]; then
   git clone --filter=blob:none https://github.com/ggml-org/llama.cpp cache/llama.cpp
   git -C cache/llama.cpp checkout -q "$commit"
