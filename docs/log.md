@@ -197,3 +197,20 @@ on frozen BF16 weights), because a full fine-tune needs more than the card's 32 
 
 More of Bern was not tried: three passes made the small model worse on other dialects.
 
+## 2026-12-23: Zürich transcribed by the teacher
+
+`python -m sgt.label models/teacher zurich runs/labels/zurich-teacher.jsonl`: 200,312 clips, 544.7 h, 421 times real time.
+Read by eye: fluent standard German, also numbers of votes and parliamentary phrases. `scripts/make_mix.py 0.15 1` leaves
+169,556 clips with **480.1 h**: out are 16 that never ended, about 10,300 without text, 358 with the same three words three
+times, and the least confident ones (mean log probability below -0.313; with the empty ones 15 % of all clips).
+
+## 2026-12-23: other languages, so that they are not forgotten
+
+83 h of Multilingual LibriSpeech (de, en, es, fr, it, nl, pl, pt) and AISHELL-1 (zh). Their human transcripts have neither
+capitals nor punctuation, so the unchanged large model transcribed them. It seems to know the audiobooks: it copies their
+style too, German has an end mark in 7 % of the clips, English in 84 %. Kept are clips with at most 10 % errors against the
+human text, German only with an end mark: 18,262 clips, 55.8 h (German 0.6 h). Arabic, Greek, Japanese, Korean and
+Vietnamese have no data.
+
+`data/packed/mix.jsonl`: 314,936 clips, 788.7 h: Bern 252.8 h, Zürich 480.1 h, other languages 55.8 h.
+
