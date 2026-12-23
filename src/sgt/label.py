@@ -13,6 +13,7 @@ from pathlib import Path
 
 import torch
 
+from sgt.filters import length_fits
 from sgt.model import IGNORE, load_model, load_processor, training_batch
 from sgt.pack import PACKED, Audio, batches_by_length, hours, read_list
 from sgt.transcribe import transcribe
@@ -41,10 +42,11 @@ def confidences(model, processor, rows: list[dict], audio: Audio, language: str)
 
 
 def label(checkpoint: Path, name: str, out: Path) -> None:
-    """Appends the transcripts of all clips of the set that the file does not have yet."""
+    """Appends the transcripts of the clips of 1 to 30 s that the file does not have yet."""
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {row["id"] for row in read_list(out)} if out.exists() else set()
-    rows = [row for row in read_list(PACKED / f"{name}.jsonl") if row["id"] not in done]
+    # longer clips are not trained on, and the model takes no more than 35 s
+    rows = [row for row in read_list(PACKED / f"{name}.jsonl") if row["id"] not in done and length_fits(row)]
     # clips of one part are of one language and of similar length
     rows.sort(key=lambda row: (row.get("language", "de"), row["samples"]))
     processor, model, audio = load_processor(), load_model(checkpoint, torch.bfloat16).eval(), Audio(name)

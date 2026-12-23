@@ -1,8 +1,10 @@
-"""Writes the training list of all sources: data/packed/mix.jsonl.
+"""Writes the training list of all sources: data/packed/<name>.jsonl.
 
-    uv run python scripts/make_mix.py <share of Zürich clips to drop> <copies of the other languages>
+    uv run python scripts/make_mix.py mix <share of the teacher's clips to drop> <copies of the other languages>
+    uv run python scripts/make_mix.py mix-teacher 0.15 1 --bern-by-teacher
 
-- Bern (`spc-train`), with the parliament's transcripts;
+- Bern, with the parliament's transcripts (`spc-train`), or all its audio with the teacher's
+  (runs/labels/spc-teacher.jsonl), without the official test clips and the held-out speakers;
 - Zürich, with the teacher's transcripts (runs/labels/zurich-teacher.jsonl): the least confident share is dropped;
 - other languages, with transcripts of the unchanged large model (runs/labels/other-large.jsonl), if they agree with the
   human ones. The model copies the audiobooks' style, often without punctuation: German like that is left out.
@@ -53,12 +55,12 @@ def agrees_with_human(row: dict) -> bool:
     return edits <= MAX_ERROR * length
 
 
-def main(drop: float, copies: int) -> None:
-    tests = [*read_list(PACKED / "asgdts.jsonl"), *read_list(PACKED / "spc-held.jsonl")]
-    zurich = labelled("zurich", "zurich-teacher.jsonl")
-    limit = sorted(row["confidence"] for row in zurich)[int(drop * len(zurich))]
-    zurich, report = apply_filters(
-        zurich,
+def by_teacher(name: str, drop: float, tests: list[dict]) -> list[dict]:
+    """The clips of a set whose transcripts by the teacher can be trusted."""
+    rows = labelled(name, f"{name}-teacher.jsonl")
+    limit = sorted(row["confidence"] for row in rows)[int(drop * len(rows))]
+    rows, report = apply_filters(
+        rows,
         [
             ("the teacher finished", lambda row: row["finished"]),
             ("has text", has_text),
@@ -70,7 +72,14 @@ def main(drop: float, copies: int) -> None:
             ("audio only once", unique()),
         ],
     )
-    print("Zürich", *map(json.dumps, report), sep="\n")
+    print(f"{name}, by the teacher", *map(json.dumps, report), sep="\n")
+    return rows
+
+
+def main(name: str, drop: float, copies: int, bern_by_teacher: bool) -> None:
+    held = read_list(PACKED / "spc-held.jsonl")
+    tests = [*read_list(PACKED / "asgdts.jsonl"), *held]
+    zurich = by_teacher("zurich", drop, tests)
     other, report = apply_filters(
         labelled("other", "other-large.jsonl"),
         [
@@ -84,12 +93,21 @@ def main(drop: float, copies: int) -> None:
     print("Other languages", *map(json.dumps, report), sep="\n")
     for language in sorted({row["language"] for row in other}):
         print(f"  {language}: {hours(r for r in other if r['language'] == language):.1f} h")
-    bern = [{**row, "pack": "spc"} for row in read_list(PACKED / "spc-train.jsonl")]
+    if bern_by_teacher:
+        speakers = {row["speaker"] for row in held}
+        bern = [
+            row
+            for row in by_teacher("spc", drop, tests)
+            if not row["test"] and row["speaker"] not in speakers
+        ]
+    else:
+        bern = [{**row, "pack": "spc"} for row in read_list(PACKED / "spc-train.jsonl")]
+    print(f"Bern: {len(bern)} clips, {hours(bern):.1f} h")
     keep = ("id", "text", "pack", "language", "offset", "samples")
     mix = [{key: row[key] for key in keep if key in row} for row in [*bern, *zurich, *other * copies]]
-    write_list(PACKED / "mix.jsonl", mix)
-    print(f"mix: {len(mix)} clips, {hours(mix):.1f} h")
+    write_list(PACKED / f"{name}.jsonl", mix)
+    print(f"{name}: {len(mix)} clips, {hours(mix):.1f} h")
 
 
 if __name__ == "__main__":
-    main(float(sys.argv[1]), int(sys.argv[2]))
+    main(sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), "--bern-by-teacher" in sys.argv)
