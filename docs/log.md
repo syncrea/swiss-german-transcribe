@@ -72,3 +72,12 @@ SH 32.3, ZH 32.8, BL 32.9, TG 33.1, AG 33.4, ZG 33.5, LU 33.9, SO 34.6, UR 35.1,
 | Error rate in % | 3.80 | 4.58 | 3.17 | 5.49 | 1.79 | 4.52 | 5.76 | 3.45 | 12.91 | 8.22 | 11.24 | 6.78 | 4.53 | 9.42 |
 
 Mean loss of the unchanged model on 16 clips of FLEURS `de`: 0.14, so labels and prompt fit the model.
+
+## 2026-12-23: no kernels from the Hub
+
+Transformers 5.27.1 downloads compiled kernels (`kernels-community`: RMSNorm, rotary, activation) from the Hugging Face
+Hub by default, unpinned, and runs them. `load_model` now passes `use_kernels=False`. The baseline above was made with
+them; repeated without, all transcripts of all 17 sets are the same.
+
+Loss of the base model on 8 clips of very different length, FP32 with BF16 autocast: 72.64 in one padded batch, 73.05 one
+by one (sums over all tokens). After a backward pass all trained weights have a gradient.

@@ -41,7 +41,12 @@ def save_model(model, processor, path: Path) -> None:
 def load_model(path: Path = BASE, dtype: torch.dtype = torch.float32):
     """The model on the GPU."""
     use_wsl_driver()
-    model = CohereAsrV2ForConditionalGeneration.from_pretrained(path, dtype=dtype, attn_implementation="sdpa")
+    # by default Transformers downloads compiled kernels from the Hub, unpinned, and runs them
+    model = CohereAsrV2ForConditionalGeneration.from_pretrained(
+        path, dtype=dtype, attn_implementation="sdpa", use_kernels=False
+    )
+    if model.use_kernels:
+        raise RuntimeError("Transformers uses kernels from the Hub in spite of use_kernels=False")
     return model.to("cuda")
 
 
