@@ -15,9 +15,9 @@ runs in llama.cpp on a processor. It is meant for use in a commercial product an
   training, report the other 5,238 separately, and **choose nothing on the 5,238**.
 - FLEURS is for evaluation only.
 - Code is MIT. Weights keep the Apache-2.0 license and notices of the base model.
-- **Nothing is published or pushed without the owner's word**: no remote, no Hugging Face upload.
+- **Nothing is published or pushed without the owner's word**: neither to GitHub nor to Hugging Face.
 - Downloads are untrusted data: check archives before unpacking, never run code out of them.
-- No personal data, no secrets, no names of internal things in files: this repository will be public.
+- No personal data, no secrets, no names of internal things in files: this repository is meant to be public.
 - Every experiment goes into `docs/log.md` with its settings and result, failed ones too. Data and licenses go into
   `docs/data.md`.
 - Conventional Commits, one concern each.
@@ -30,6 +30,7 @@ uv run pytest
 uv run ruff check --exclude cache . && uv run ruff format --exclude cache .
 uv run python scripts/prepare_tests.py [asgdts] [fleurs]
 uv run python -m sgt.convert <checkpoint> <folder>          # to GGUF, BF16 and Q4_K_M
+uv run python scripts/make_release.py runs/<name>/best        # the folders for Hugging Face, uploads nothing
 uv run python -m sgt.llamacpp <folder> Q4_K_M asgdts-34     # WER, speed, memory on the processor, 4 threads
 ```
 
@@ -42,11 +43,11 @@ uv run python -m sgt.llamacpp <folder> Q4_K_M asgdts-34     # WER, speed, memory
 | `src/sgt/filters.py` | which clips are fit for training, overlap with the test sets |
 | `src/sgt/model.py` | loading, saving (tensor names!), prompt, labels, features |
 | `src/sgt/convert.py`, `llamacpp.py` | to GGUF; llama-server on the processor |
-| `scripts/` | downloads and preparation |
+| `src/sgt/train.py`, `lora.py`, `regularize.py`, `average.py` | training, and means of weights |
+| `src/sgt/transcribe.py`, `label.py` | on the GPU: test sets, and transcripts to train on |
+| `scripts/` | downloads, preparation, final measurements, release |
+| `release/` | model cards and license for Hugging Face |
 | `data/`, `models/`, `runs/`, `cache/` | not committed |
-
-`../transcribe-spike` is **read only** (it has uncommitted work): the earlier trial with the 34 clips
-(`samples/swiss`), the GGUF files and llama.cpp builds (`.cache/bin/cpu/llama-b13558`, `.cache/bin/cuda`).
 
 ## The machine
 

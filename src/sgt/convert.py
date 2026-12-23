@@ -28,8 +28,11 @@ def tensor_count(file: Path) -> int:
     return count
 
 
-def convert(checkpoint: Path, out: Path) -> None:
-    """Writes decoder-<type>.gguf and mmproj-<type>.gguf (the encoder) in BF16 and each quantization."""
+def convert(checkpoint: Path, out: Path, metadata: Path | None = None) -> None:
+    """Writes decoder-<type>.gguf and mmproj-<type>.gguf (the encoder) in BF16 and each quantization.
+
+    `metadata` is a JSON file with values for the GGUF header (name, license); without it the folder names the model.
+    """
     head = subprocess.check_output(["git", "-C", LLAMA_SOURCE, "rev-parse", "HEAD"], text=True).strip()
     if head != LLAMA_COMMIT:
         raise RuntimeError(f"{LLAMA_SOURCE} is at {head}, expected {LLAMA_COMMIT}")
@@ -42,6 +45,7 @@ def convert(checkpoint: Path, out: Path) -> None:
             script,
             checkpoint,
             *options,
+            *(["--metadata", metadata] if metadata else []),
             "--outtype",
             "bf16",
             "--outfile",

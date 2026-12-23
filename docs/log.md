@@ -36,7 +36,7 @@ Two things went wrong first:
 
 - **llama-server samples by default** (temperature 0.8). Two runs of the same file differed, and WER moved between 36.0
   and 38.3 %. `sgt.llamacpp` now sends `temperature=0`, and two runs are identical. Earlier numbers measured without it
-  (the 36-38 % of the spike) carry this noise.
+  (36-38 % in an earlier trial) carry this noise.
 - **A checkpoint saved by Transformers converts to an empty decoder without an error**: its tensors are named
   `model.encoder...` instead of `encoder...`. `sgt.model.save_model` writes the base model's names, and `sgt.convert`
   stops when the number of tensors is wrong. Base model loaded in FP32, saved so and converted: the same transcripts in

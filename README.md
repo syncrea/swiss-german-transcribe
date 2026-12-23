@@ -3,7 +3,14 @@
 Fine-tuning [Cohere Transcribe 2.0 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) (456M parameters)
 so that it understands Swiss German and writes standard German, and still runs in llama.cpp on an ordinary processor.
 
-**Status: a trial with a good result, nothing published.** `docs/log.md` has every experiment, `docs/next.md` what is open.
+The model is on Hugging Face:
+
+- [syncrea/swiss-german-transcribe-GGUF](https://huggingface.co/syncrea/swiss-german-transcribe-GGUF) for llama.cpp:
+  `llama-server -hf syncrea/swiss-german-transcribe-GGUF:Q4_K_M`
+- [syncrea/swiss-german-transcribe](https://huggingface.co/syncrea/swiss-german-transcribe) for Transformers
+
+This repository has the code and the notes: `docs/log.md` every experiment, `docs/data.md` the data and its licenses,
+`docs/next.md` what is open. It is not made or endorsed by Cohere.
 
 ## Results
 
@@ -32,7 +39,8 @@ words.
   them, Valais and Fribourg least.
 - It writes what is said, in standard German; it does not mark dialect words. Swiss spelling: ss, no ß.
 - The base model takes at most 35 s of audio at once. Its word timestamps were not checked after training.
-- llama-server samples with temperature 0.8 unless told otherwise: send `temperature=0`.
+- llama-server samples with temperature 0.8 unless told otherwise. The released files set it to 0; files made with
+  `sgt.convert` alone do not: send `temperature=0`.
 
 ## Repeat it
 
@@ -52,7 +60,8 @@ uv run python -m sgt.transcribe models/base runs/base asgdts-34 asgdts-512 asgdt
 
 Then, with the settings in `docs/log.md`: the first models on Bern alone and their mean (`sgt.train`, `sgt.average`); the
 teacher, Cohere Transcribe 2.0 with LoRA; its transcripts of Zürich (`sgt.label`); all sources in one list
-(`scripts/make_mix.py`); training on it; the mean; `scripts/finish.sh runs/<name>` for all measurements.
+(`scripts/make_mix.py`); training on it; the mean; `scripts/finish.sh runs/<name>` for all measurements;
+`scripts/make_release.py runs/<name>/best` for the folders on Hugging Face (texts in `release/`).
 
 ## Data and licenses
 

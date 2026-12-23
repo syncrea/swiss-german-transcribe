@@ -48,5 +48,5 @@ speeches by hash and cuts them into clips of 3 to 16 s at the quietest moments.
 - **SPC_R** (`i4ds/spc_r`, CC BY 4.0, 555 h): its transcripts were corrected with GPT-4o, whose terms forbid using its
   output for competing models.
 - **STT4SG-350** (343 h, all dialect regions in equal parts) and **SDS-200** (200 h): research only and no redistribution,
-  signed license. Commercial use can be asked for at SwissNLP; that is up to the owner.
+  signed license. Commercial use can be asked for at SwissNLP.
 - **Models under CC BY-NC**, also not to make transcripts.

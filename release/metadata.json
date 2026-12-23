@@ -1,0 +1,9 @@
+{
+  "general.name": "Swiss German Transcribe",
+  "general.author": "syncrea GmbH",
+  "general.organization": "syncrea",
+  "general.description": "Swiss German speech to standard German text. A changed version of Cohere Transcribe 2.0 Nano, fine-tuned by syncrea GmbH.",
+  "general.license": "apache-2.0",
+  "general.repo_url": "https://huggingface.co/syncrea/swiss-german-transcribe",
+  "general.sampling.temp": 0.0
+}

@@ -13,17 +13,10 @@ The best model is **`mix-avg`**: `runs/mix-avg/best` (Transformers, BF16), `mode
 `runs/mix-avg/final/report.md` (all measurements and the 34 clips as text). None of this is committed: the folders are only
 on this machine.
 
-## The owner decides
-
-1. **More dialects**: STT4SG-350 (343 h, all regions in equal parts) can be licensed for commercial use by asking
-   SwissNLP (info@swissnlp.org). Ask in writing whether a model trained on it may be sold and published. The most direct
-   help for Valais, Fribourg and eastern Switzerland.
-2. **Publishing**: the code (MIT) and the weights (Apache-2.0 with Cohere's notices). Before: a lawyer's look at the chain
-   of data and models, and a model card.
-3. **Try it in the application**, with real dictation: read sentences are not what people say to an assistant.
-
 ## Open work
 
+- **More dialects**: STT4SG-350 (343 h, all regions in equal parts) is available for commercial use on request at SwissNLP.
+  The most direct help for Valais, Fribourg and eastern Switzerland.
 - **More from the same data is unlikely**: runs differ by about half a point now. The teacher has 18.6 % on the 512 clips,
   so a larger student, or training it longer with a higher rate for the decoder, may still gain something.
 - **Other languages**: data with punctuation for French, Italian and Dutch, and any for Arabic, Greek, Japanese, Korean
@@ -58,7 +51,7 @@ BY-NC 4.0: read their cards, use nothing of the models):
 Of the 377 h, 253.8 h are SPC v2 and 121.2 h private data, which we do not have. Of the 5,238 clips not watched, their
 models had 20.8 % (Cohere) and 21.9 % (Parakeet); their choice of 512 clips is not ours.
 
-On the 34 clips of the spike, Q4: Nano 36-38 % (36.7 % with temperature 0), Parakeet 27 %, Whisper Turbo Swiss German
+On the 34 clips, Q4: Nano 36-38 % (36.7 % with temperature 0), Parakeet 27 %, Whisper Turbo Swiss German
 30 %. The last two were measured before this repository existed.
 
 ## For the application
