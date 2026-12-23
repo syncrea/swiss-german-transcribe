@@ -116,3 +116,28 @@ that does not happen at the same learning rate. **A low loss does not show that 
 failed checkpoint converted and gave the same WER in llama.cpp (43.57 % in BF16), so conversion of a trained model works.
 
 Checked on the way: the decoder does not see later tokens, and a clip's loss is the same in a batch and alone.
+
+## 2026-12-23: speed, and the learning rate
+
+`spc-train`, updates of 32 clips in passes of at most 320 s: about 4 updates per second, 19-22 GB of video memory,
+**about 17 minutes for one pass over the 252.8 h**.
+
+2,000 updates each (half a pass), 10 % warmup, cosine to zero, all weights but the timestamp heads. WER on the 512 clips
+to watch, 34.57 % before (FP32 weights; 34.53 % in BF16):
+
+| Learning rate | 500 | 1,000 | 1,500 | 2,000 |
+| --- | --- | --- | --- | --- |
+| **1e-5** | 32.14 | 31.98 | 27.75 | **29.48** |
+| 5e-5 | 70.09 | 52.47 | 43.53 | 40.51 |
+| 2e-4 | 96.66 | 79.53 | 67.96 | 62.43 |
+
+- The end of the 1e-5 run is one clip: it repeated a name until the token limit, 140 errors for 11 words, 2.8 points of
+  WER. Counting at most one error per reference word it is at 26.71 % (before: 34.29 %). Checkpoints are now chosen by
+  this capped WER; the WER reported stays the usual one.
+- Held-out Bern speakers (536 clips): 50.71 % before, 38.60 % after, and 38.69 % with 5e-5, which had ruined ASGDTS. A
+  score on Bern alone would not have shown that.
+- The early encoder layers have very uneven gradients: per clip, median 15, largest 182, and for some clips FP32 and BF16
+  disagree completely (cosine 0.02 in one batch) while the loss is the same. From encoder layer 18 on and in the decoder
+  they agree (0.999). Not the cause: the RMSNorms' tiny epsilon; no frame is near zero.
+- A saved checkpoint loaded again gives the same WER (27.71 % in BF16), and rounding to BF16 changes nothing.
+

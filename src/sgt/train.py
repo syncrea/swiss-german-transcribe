@@ -3,7 +3,7 @@
     uv run python -m sgt.train runs/<name> --train spc-train --lr 1e-4 --epochs 2
 
 Writes into the run's folder: `config.json`, `metrics.jsonl`, `last.pt` (to resume: the same command again) and `best/`
-(the checkpoint with the lowest WER on the watched set, in the base model's format).
+(the checkpoint with the lowest capped WER on the watched set, in the base model's format).
 """
 
 import argparse
@@ -18,6 +18,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader, Dataset
 
+from sgt.lora import add_lora, merge_lora
 from sgt.model import BASE, IGNORE, load_model, load_processor, save_model, training_batch
 from sgt.pack import PACKED, Audio, batches_by_length, read_list
 from sgt.text import clean_label
@@ -36,6 +37,7 @@ def parse(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--init", type=Path, default=BASE)
     parser.add_argument("--lr", type=float, default=1e-5)
     parser.add_argument("--encoder-lr-scale", type=float, default=1.0, help="0 freezes the encoder")
+    parser.add_argument("--lora", type=int, default=0, help="rank; trains only LoRA, on frozen BF16 weights")
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--max-steps", type=int, default=0, help="the whole schedule, instead of --epochs")
     parser.add_argument("--clips", type=int, default=32, help="clips of one update")
@@ -122,6 +124,7 @@ def parameter_groups(model, lr: float, encoder_scale: float, weight_decay: float
         encoder = name.startswith("model.encoder.")
         if name.startswith("alignment_head.") or (encoder and encoder_scale == 0):
             parameter.requires_grad_(False)
+        if not parameter.requires_grad:
             continue
         groups.setdefault((encoder, parameter.ndim > 1), []).append(parameter)
     return [
@@ -153,7 +156,10 @@ def train(args: argparse.Namespace) -> None:
 
     torch.manual_seed(args.seed)
     torch.set_float32_matmul_precision("high")
-    processor, model = load_processor(), load_model(args.init)
+    dtype = torch.bfloat16 if args.lora else torch.float32
+    processor, model = load_processor(), load_model(args.init, dtype)
+    if args.lora:
+        add_lora(model, args.lora, ("model.encoder.layers.", "model.decoder.layers."))
     rows = read_list(PACKED / f"{args.train}.jsonl")
     watched, watched_audio = read_list(PACKED / f"{args.watch}.jsonl"), Audio(args.watch.split("-")[0])
     per_epoch = len(updates_of_epoch(rows, args.clips, args.seed))
@@ -183,11 +189,18 @@ def train(args: argparse.Namespace) -> None:
 
     def evaluate() -> None:
         nonlocal best
-        result = score(transcribe(model, processor, watched, watched_audio, LANGUAGE), LANGUAGE)
-        report(wer=result["error_rate"], empty=result["empty"], unfinished=result["unfinished"])
-        if result["error_rate"] < best and step:
-            best = result["error_rate"]
-            save_model(copy.deepcopy(model), processor, args.run / "best")
+        scores = score(transcribe(model, processor, watched, watched_audio, LANGUAGE), LANGUAGE)
+        report(
+            wer=scores["error_rate"],
+            capped=scores["capped_wer"],
+            empty=scores["empty"],
+            unfinished=scores["unfinished"],
+        )
+        if scores["capped_wer"] < best and step:
+            best = scores["capped_wer"]
+            result = copy.deepcopy(model)
+            merge_lora(result)
+            save_model(result, processor, args.run / "best")
         training_mode(model)
 
     report(steps=steps, per_epoch=per_epoch, clips=len(rows), parameters=sum(p.numel() for p in parameters))

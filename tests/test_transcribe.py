@@ -22,6 +22,15 @@ def test_score_counts_empty_and_unfinished_and_splits_regions():
     assert result["regions"] == {"BE": 100.0, "ZH": 0.0}
 
 
+def test_one_clip_that_repeats_itself_does_not_decide():
+    rows = [
+        {"text": "a b", "hypothesis": "x " * 50, "finished": False, "samples": 16_000},
+        {"text": "a b", "hypothesis": "a b", "finished": True, "samples": 16_000},
+    ]
+    assert score(rows, "de")["error_rate"] == 1250.0
+    assert score(rows, "de")["capped_wer"] == 50.0
+
+
 def test_chinese_is_scored_by_character():
     row = {"text": "你好吗", "hypothesis": "你好", "finished": True, "samples": 16_000}
     assert score([row], "zh")["metric"] == "CER"

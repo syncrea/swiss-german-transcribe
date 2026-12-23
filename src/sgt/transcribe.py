@@ -16,7 +16,7 @@ import torch
 from sgt.languages import FLEURS, SCORED_BY_CHARACTER
 from sgt.model import features, load_model, load_processor, prompt_ids
 from sgt.pack import PACKED, Audio, batches_by_length, hours, read_list, write_list
-from sgt.text import cer, normalize, wer
+from sgt.text import cer, error_rate, normalize, wer, word_errors
 
 MAX_NEW_TOKENS = 400  # 30 s of fast speech stay far below; what reaches it is a loop
 BATCH_SECONDS, BATCH_CLIPS = 960.0, 64
@@ -57,11 +57,14 @@ def score(rows: list[dict], language: str) -> dict:
     """The error rate, and how many clips came out empty or never ended."""
     by_character = language in SCORED_BY_CHARACTER
     rate = cer if by_character else wer
+    counts = [word_errors(r["text"], r["hypothesis"]) for r in rows]
     result = {
         "clips": len(rows),
         "hours": round(hours(rows), 2),
         "metric": "CER" if by_character else "WER",
         "error_rate": round(rate([(r["text"], r["hypothesis"]) for r in rows]), 2),
+        # at most one error per reference word: one clip that repeats itself does not decide between two models
+        "capped_wer": round(error_rate((min(e, n), n) for e, n in counts), 2),
         "empty": sum(not normalize(r["hypothesis"]) for r in rows),
         "unfinished": sum(not r["finished"] for r in rows),
     }
