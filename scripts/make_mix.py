@@ -5,7 +5,7 @@
 - Bern (`spc-train`), with the parliament's transcripts;
 - Zürich, with the teacher's transcripts (runs/labels/zurich-teacher.jsonl): the least confident share is dropped;
 - other languages, with transcripts of the unchanged large model (runs/labels/other-large.jsonl), if they agree with the
-  human ones and are punctuated.
+  human ones. The model copies the audiobooks' style, often without punctuation: German like that is left out.
 """
 
 import json
@@ -43,6 +43,10 @@ def repeats_itself(row: dict) -> bool:
     return bool(counts) and max(counts.values()) >= 3
 
 
+def punctuated_if_german(row: dict) -> bool:
+    return row["language"] != "de" or row["text"].endswith(END_MARKS)
+
+
 def agrees_with_human(row: dict) -> bool:
     errors = char_errors if row["language"] in SCORED_BY_CHARACTER else word_errors
     edits, length = errors(row["reference"], row["text"])
@@ -72,7 +76,7 @@ def main(drop: float, copies: int) -> None:
         [
             ("the model finished", lambda row: row["finished"]),
             ("length", length_fits),
-            ("punctuated", lambda row: row["text"].endswith(END_MARKS)),
+            ("German only if punctuated", punctuated_if_german),
             ("agrees with the human transcript", agrees_with_human),
             ("not in the test sets", not_in(tests)),
         ],
