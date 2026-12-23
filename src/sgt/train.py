@@ -11,6 +11,7 @@ import copy
 import fcntl
 import json
 import math
+import os
 import random
 import time
 from contextlib import nullcontext
@@ -164,6 +165,7 @@ def train(args: argparse.Namespace) -> None:
     args.run.mkdir(parents=True, exist_ok=True)
     lock = (args.run / "lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)  # a second start of the same run stops here
+    (args.run / "pid").write_text(f"{os.getpid()}\n")
     config = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     config_file = args.run / "config.json"
     if config_file.exists() and json.loads(config_file.read_text()) != config:
