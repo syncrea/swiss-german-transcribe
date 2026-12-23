@@ -259,3 +259,15 @@ das sofort aufgenommen und Ja gesagt"): 26.6 % WER between the two. `mix-teacher
 
 Half a point on 512 clips, paid for with the other languages: `mix-avg` stays. Not measured on the 5,238.
 
+## 2026-12-23: Q8_0 next to Q4_K_M
+
+`sgt.convert` now writes both. `mix-avg` in llama.cpp b13558, processor, 4 threads, temperature 0, the 512 clips:
+
+| | Both files | WER | Times real time | Peak memory |
+| --- | --- | --- | --- | --- |
+| Q4_K_M | 283 MB | 22.86 % | 47.4 | 787 MB |
+| Q8_0 | 473 MB | 22.72 % | 31.4 | 935 MB |
+| BF16 | 887 MB | 22.74 % | 29.1 | 1,331 MB |
+
+The differences in WER are too small to mean anything: Q4_K_M loses nothing that can be measured here.
+

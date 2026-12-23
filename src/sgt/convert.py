@@ -1,4 +1,4 @@
-"""A checkpoint in Transformers' format to the two GGUF files llama.cpp runs, in BF16 and Q4_K_M.
+"""A checkpoint in Transformers' format to the two GGUF files llama.cpp runs, in BF16, Q8_0 and Q4_K_M.
 
     uv run python -m sgt.convert models/base models/gguf/base
 
@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 LLAMA_COMMIT = "f8437be4f0ae6876793ad85440acee0e4cdc2bf0"  # b13558
+QUANTIZATIONS = ("Q8_0", "Q4_K_M")
 TENSORS = {"decoder": 74, "mmproj": 760}  # of this architecture and size
 LLAMA_SOURCE = Path("cache/llama.cpp")
 LLAMA_BUILD = Path(os.environ.get("LLAMA_BUILD", "cache/llama-b13558"))
@@ -28,14 +29,14 @@ def tensor_count(file: Path) -> int:
 
 
 def convert(checkpoint: Path, out: Path) -> None:
-    """Writes decoder-{BF16,Q4_K_M}.gguf and mmproj-{BF16,Q4_K_M}.gguf (the encoder)."""
+    """Writes decoder-<type>.gguf and mmproj-<type>.gguf (the encoder) in BF16 and each quantization."""
     head = subprocess.check_output(["git", "-C", LLAMA_SOURCE, "rev-parse", "HEAD"], text=True).strip()
     if head != LLAMA_COMMIT:
         raise RuntimeError(f"{LLAMA_SOURCE} is at {head}, expected {LLAMA_COMMIT}")
     out.mkdir(parents=True, exist_ok=True)
     script = LLAMA_SOURCE / "convert_hf_to_gguf.py"
     for part, options in (("decoder", []), ("mmproj", ["--mmproj"])):
-        full, small = out / f"{part}-BF16.gguf", out / f"{part}-Q4_K_M.gguf"
+        full = out / f"{part}-BF16.gguf"
         convert_command = [
             sys.executable,
             script,
@@ -52,11 +53,12 @@ def convert(checkpoint: Path, out: Path) -> None:
             raise RuntimeError(
                 f"{full} has {found} tensors, expected {TENSORS[part]}: wrong names in the checkpoint?"
             )
-        subprocess.run(
-            [LLAMA_BUILD / "llama-quantize", full, small, "Q4_K_M"],
-            check=True,
-            env={**os.environ, "LD_LIBRARY_PATH": str(LLAMA_BUILD.resolve())},
-        )
+        for quantization in QUANTIZATIONS:
+            subprocess.run(
+                [LLAMA_BUILD / "llama-quantize", full, out / f"{part}-{quantization}.gguf", quantization],
+                check=True,
+                env={**os.environ, "LD_LIBRARY_PATH": str(LLAMA_BUILD.resolve())},
+            )
 
 
 if __name__ == "__main__":
