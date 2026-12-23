@@ -43,8 +43,10 @@ model: 34.1 %). The speed of Q3_K_M was measured on 34 clips, where Q4_K_M has 4
 With llama.cpp b13558 or later:
 
 ```bash
-llama-server -hf syncrea/swiss-german-transcribe-GGUF:Q4_K_M
+llama-server -hf syncrea/swiss-german-transcribe-GGUF:Q4_K_M -np 1
 ```
+
+It fetches both files. `-np 1` is needed: this kind of model takes one request at a time.
 
 ```bash
 curl http://127.0.0.1:8080/v1/audio/transcriptions \

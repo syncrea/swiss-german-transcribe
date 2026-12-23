@@ -6,7 +6,7 @@ so that it understands Swiss German and writes standard German, and still runs i
 The model is on Hugging Face:
 
 - [syncrea/swiss-german-transcribe-GGUF](https://huggingface.co/syncrea/swiss-german-transcribe-GGUF) for llama.cpp:
-  `llama-server -hf syncrea/swiss-german-transcribe-GGUF:Q4_K_M`
+  `llama-server -hf syncrea/swiss-german-transcribe-GGUF:Q4_K_M -np 1`
 - [syncrea/swiss-german-transcribe](https://huggingface.co/syncrea/swiss-german-transcribe) for Transformers
 
 This repository has the code and the notes: `docs/log.md` every experiment, `docs/data.md` the data and its licenses,
